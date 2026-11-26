@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 
-export default function DustCanvas({data}) {
+export default function DustCanvas({particles}) {
     const canvasRef = useRef(null);
 
     useEffect(() => {
@@ -39,7 +39,7 @@ export default function DustCanvas({data}) {
             ctx.clearRect(0, 0, width, height);
 
             // draw dust particles
-            data.forEach((particle) => {
+            particles.forEach((particle) => {
                 const x = particle.x * width;
                 const y = particle.y * height;
 
@@ -70,7 +70,7 @@ export default function DustCanvas({data}) {
         draw();
 
         return () => observer.disconnect();
-    }, [data]);
+    }, [particles]);
 
     return (
         <canvas

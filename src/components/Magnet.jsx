@@ -1,6 +1,65 @@
-export default function Magnet() {
-    
+export default function Magnet({
+    magnet,
+    containerRef,
+    onMove,
+}) {
+    function handlePointerDown(event) {
+        event.preventDefault();
+
+        // Capture pointer so dragging continues even if cursor moves outside magnet
+        event.currentTarget.setPointerCapture(
+            event.pointerId
+        );
+    }
+
+    function handlePointerMove(event) {
+        if (!event.currentTarget.hasPointerCapture(
+            event.pointerId
+        )) {
+            return;
+        }
+
+        const container = containerRef.current;
+
+        if (!container) return;
+
+        // get size of element and its position relative to the viewport
+        const rect = container.getBoundingClientRect();
+
+        // Convert screen coordinates to normalize coordinates relative to visualization (regardless of viewpoint's pixel size)
+        // (where clientX = horizontal coordinate of pointer relative to viewpoint)
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+
+        // Keep magnet inside visualization
+        const clampedX = Math.max(
+            0.05,
+            Math.min(0.95, x)
+        ); 
+
+        const clampedY = Math.max(
+            0.05,
+            Math.min(0.95, y)
+        );
+
+        onMove(magnet.id, clampedX, clampedY);
+    }
+
     return (
-        <></>
+        <button
+            type="button"
+            className="magnet"
+            style={{
+                left: `${magnet.x * 100}%`,
+                top: `${magnet.y * 100}%`
+            }}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            aria-label={`Drag magnet: ${magnet.label}`}
+        >
+            <span className="magnet-symbol">✦</span>
+            <span className="magnet-label">{magnet.label}</span>
+            <span className="magnet-attribute">{magnet.attribute}</span>
+        </button>
     );
 }
