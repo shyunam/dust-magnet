@@ -2,6 +2,8 @@ export default function Magnet({
     magnet,
     containerRef,
     onMove,
+    onDragChange,
+    onMagnitudeChange,
 }) {
     function handlePointerDown(event) {
         event.preventDefault();
@@ -10,6 +12,8 @@ export default function Magnet({
         event.currentTarget.setPointerCapture(
             event.pointerId
         );
+
+        onDragChange(true);
     }
 
     function handlePointerMove(event) {
@@ -45,21 +49,50 @@ export default function Magnet({
         onMove(magnet.id, clampedX, clampedY);
     }
 
+    function handlePointerUp(event) {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+
+        onDragChange(false);
+    }
+
+    function handlePointerCancel() {
+        onDragChange(false);
+    }
+
     return (
-        <button
-            type="button"
-            className="magnet"
-            style={{
-                left: `${magnet.x * 100}%`,
-                top: `${magnet.y * 100}%`
-            }}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            aria-label={`Drag magnet: ${magnet.label}`}
-        >
-            <span className="magnet-symbol">✦</span>
-            <span className="magnet-label">{magnet.label}</span>
-            <span className="magnet-attribute">{magnet.attribute}</span>
-        </button>
+        <>
+            <button
+                type="button"
+                className="magnet"
+                style={{
+                    left: `${magnet.x * 100}%`,
+                    top: `${magnet.y * 100}%`
+                }}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerCancel}
+                aria-label={`Drag magnet: ${magnet.label}`}
+            >
+                <span className="magnet-symbol">✦</span>
+                <span className="magnet-label">{magnet.label}</span>
+                <span className="magnet-attribute">{magnet.attribute}</span>
+                <input
+                    type="range"
+                    min="0"
+                    max="20"
+                    value={magnet.magnitude}
+                    onChange={(event) => {
+                        onMagnitudeChange(magnet.id, Number(event.target.value));
+                    }}
+                    onPointerDown={(event) => {
+                        // prevent slider from starting a magnet drag
+                        event.stopPropagation();
+                    }}
+                />
+            </button>
+        </>
     );
 }

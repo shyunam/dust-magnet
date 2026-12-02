@@ -1,7 +1,35 @@
 import { useEffect, useRef } from "react"
+import { calculateNetAttraction } from "../simulation/attraction";
 
-export default function DustCanvas({particles}) {
+export default function DustCanvas({
+    particles,
+    magnets,
+    attributeRanges,
+    isDraggingMagnet,
+}) {
     const canvasRef = useRef(null);
+
+    // Keep simulation data separate from React rendering
+    const particlesRef = useRef(
+        particles.map((particle) => ({...particle}))
+    );
+
+    const magnetsRef = useRef(magnets);
+    const rangesRef = useRef(attributeRanges)
+    const draggingRef = useRef(isDraggingMagnet);
+
+    // Keep latest props available to the animation loop
+    useEffect(() => {
+        magnetsRef.current = magnets;
+    }, [magnets]);
+
+    useEffect(() => {
+        rangesRef.current = attributeRanges;
+    }, [attributeRanges]);
+
+    useEffect(() => {
+        draggingRef.current = isDraggingMagnet;
+    }, [isDraggingMagnet]);
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -9,37 +37,49 @@ export default function DustCanvas({particles}) {
 
         const ctx = canvas.getContext("2d");
 
-        function draw() {
-            // Get CSS dimensions, not canvas pixel dimensions
-            const rect = canvas.getBoundingClientRect();
+        // animation attributes =====
+        let animationId;
+        let previousTime = 0;
+        const movementRate = 0.25;
 
-            const width = rect.width;
-            const height = rect.height;
-
-            if (!width || !height) return;
+        function resizeCanvas() {
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
 
             // High-DPI support
             const dpr = window.devicePixelRatio || 1;
 
-            const pixelWidth = Math.round(width * dpr);
-            const pixelHeight = Math.round(height * dpr);
-
-            // Only resize when necessary
-            if (
-                canvas.width !== pixelWidth ||
-                canvas.height !== pixelHeight
-            ) {
-                canvas.width = pixelWidth;
-                canvas.height = pixelHeight;
-            }
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
 
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
 
-            // clear canvas
+        function updateParticles(deltaTime) {
+            if (!draggingRef.current) return;
+
+            const currentMagnets = magnetsRef.current;
+            const currentRanges = rangesRef.current;
+
+            particlesRef.current.forEach((particle) => {
+                const force = calculateNetAttraction(particle, currentMagnets, currentRanges);
+                
+                particle.x += force.x * movementRate * deltaTime;
+                particle.y += force.y * movementRate * deltaTime;
+
+                // keep particles within visualization
+                particle.x = Math.max(0, Math.min(1, particle.x));
+                particle.y = Math.max(0, Math.min(1, particle.y));
+            });
+        }
+
+        function drawParticles() {
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
+
             ctx.clearRect(0, 0, width, height);
 
-            // draw dust particles
-            particles.forEach((particle) => {
+            particlesRef.current.forEach((particle) => {
                 const x = particle.x * width;
                 const y = particle.y * height;
 
@@ -63,14 +103,38 @@ export default function DustCanvas({particles}) {
             });
         }
 
-        // make responsive to window size
-        const observer = new ResizeObserver(draw);
-        observer.observe(canvas);
+        function animate(time) {
+            if (previousTime === 0) {
+                previousTime = time;
+            }
 
-        draw();
+            // Convert milliseconds to seconds
+            // Limit large time steps after a paused tab.
+            const deltaTime = Math.min(
+                (time - previousTime) / 1000,
+                0.05
+            );
 
-        return () => observer.disconnect();
-    }, [particles]);
+            previousTime = time;
+
+            updateParticles(deltaTime);
+            drawParticles();
+
+            animationId = requestAnimationFrame(animate);
+        }
+
+        resizeCanvas();
+
+        const resizeObserver = new ResizeObserver(resizeCanvas);
+        resizeObserver.observe(canvas);
+
+        animationId = requestAnimationFrame(animate);
+
+        return () => {
+            cancelAnimationFrame(animationId);
+            resizeObserver.disconnect();
+        };
+    }, []);
 
     return (
         <canvas
