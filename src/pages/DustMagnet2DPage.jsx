@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-
-import { generateDataset } from "../data/generateDataset";
+import { generateDataset } from "../data/twoD/generateDataset";
 
 import "../styles/twoD.css";
 import DustCanvas from "../components/twoD/DustCanvas";
