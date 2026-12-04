@@ -6,16 +6,22 @@ export function calculateAttributeRanges (particles, attributes) {
     const ranges = {};
 
     attributes.forEach((attribute) => {
-        const values = particles
-            .map((particle) => particle[attribute])
-            .filter((value) => typeof value === "number" && Number.isFinite(value));
-        
-        if (values.length === 0) return;
+        let min = Infinity;
+        let max = -Infinity;
 
-        ranges[attribute] = {
-            min: Math.min(...values),
-            max: Math.max(...values),
+        // plain loop: spreading large arrays into Math.min/max can overflow the stack
+        for (const particle of particles) {
+            const value = particle[attribute];
+
+            if (typeof value !== "number" || !Number.isFinite(value)) continue;
+
+            if (value < min) min = value;
+            if (value > max) max = value;
         }
+
+        if (min === Infinity) return;
+
+        ranges[attribute] = { min, max };
     });
 
     return ranges;

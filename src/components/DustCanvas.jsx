@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react"
 import { calculateNetAttraction } from "../simulation/attraction";
 
+// Draw outlines and names only for small datasets (fillText per particle is expensive)
+const LABEL_LIMIT = 50;
+
 export default function DustCanvas({
     particles,
     magnets,
@@ -40,6 +43,7 @@ export default function DustCanvas({
         // animation attributes =====
         let animationId;
         let previousTime = 0;
+        let averageFrameTime = 0;
         const movementRate = 0.25;
 
         function resizeCanvas() {
@@ -79,28 +83,60 @@ export default function DustCanvas({
 
             ctx.clearRect(0, 0, width, height);
 
-            particlesRef.current.forEach((particle) => {
+            const currentParticles = particlesRef.current;
+            const isSmall = currentParticles.length <= LABEL_LIMIT;
+            const radius = isSmall ? 5 : 3;
+
+            // Batch all circles into one path: one fill() call per frame
+            ctx.beginPath();
+
+            currentParticles.forEach((particle) => {
                 const x = particle.x * width;
                 const y = particle.y * height;
 
-                ctx.beginPath();
-                ctx.arc(x, y, 5, 0, Math.PI * 2);
-
-                ctx.fillStyle = "#64748b";
-                ctx.fill();
-
-                ctx.strokeStyle = "#334155";
-                ctx.lineWidth = 1;
-                ctx.stroke();
-
-                // Draw particle label
-                ctx.fillStyle = "#1e293b";
-                ctx.font = "12px Arial";
-                ctx.textAlign = "left";
-                ctx.textBaseline = "middle";
-
-                ctx.fillText(particle.name, x + 10, y);
+                ctx.moveTo(x + radius, y);
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
             });
+
+            ctx.fillStyle = isSmall ? "#64748b" : "rgb(100 116 139 / 60%)";
+            ctx.fill();
+
+            // Outlines and labels only for small datasets
+            if (!isSmall) return;
+
+            ctx.strokeStyle = "#334155";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.fillStyle = "#1e293b";
+            ctx.font = "12px Arial";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+
+            currentParticles.forEach((particle) => {
+                ctx.fillText(
+                    particle.name,
+                    particle.x * width + 10,
+                    particle.y * height
+                );
+            });
+        }
+
+        function drawFps(frameSeconds) {
+            // exponential moving average of frame time
+            averageFrameTime = averageFrameTime * 0.95 + frameSeconds * 0.05;
+
+            const fps = averageFrameTime > 0 ? Math.round(1 / averageFrameTime) : 0;
+
+            ctx.fillStyle = "#1e293b";
+            ctx.font = "12px monospace";
+            ctx.textAlign = "right";
+            ctx.textBaseline = "top";
+            ctx.fillText(
+                `${particlesRef.current.length} particles · ${fps} fps`,
+                canvas.clientWidth - 8,
+                8
+            );
         }
 
         function animate(time) {
@@ -109,16 +145,19 @@ export default function DustCanvas({
             }
 
             // Convert milliseconds to seconds
+            const frameSeconds = (time - previousTime) / 1000;
+
             // Limit large time steps after a paused tab.
-            const deltaTime = Math.min(
-                (time - previousTime) / 1000,
-                0.05
-            );
+            const deltaTime = Math.min(frameSeconds, 0.05);
 
             previousTime = time;
 
             updateParticles(deltaTime);
             drawParticles();
+
+            if (import.meta.env.DEV) {
+                drawFps(frameSeconds);
+            }
 
             animationId = requestAnimationFrame(animate);
         }

@@ -1,6 +1,7 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import DustCanvas from "./components/DustCanvas";
 import sampleData from "./data/sampleDataBase";
+import { generateDataset } from "./data/generateDataset";
 
 import "./styles/app.css";
 import Magnet from "./components/Magnet";
@@ -9,15 +10,23 @@ import { calculateAttributeRanges } from "./simulation/dataUtils";
 function App() {
   const visualizationRef = useRef(null); 
 
-  const [particles] = useState(() => 
-    sampleData.map((particle, index) => ({
-      ...particle,
+  const [particles] = useState(() => {
+    // ?n=5000 loads a synthetic dataset of that size; otherwise use the sample data
+    const count = Number(new URLSearchParams(window.location.search).get("n")) || 0;
+    const data = count > 0 ? generateDataset(count) : sampleData;
 
-      // start dust at center
-      x: 0.5,
-      y: 0.5,
-    }))
-  );
+    return data.map((particle, index) => {
+      // start dust in a small disc around the center (golden-angle spiral, deterministic)
+      const radius = 0.05 * Math.sqrt((index + 0.5) / data.length);
+      const angle = index * 2.39996;
+
+      return {
+        ...particle,
+        x: 0.5 + radius * Math.cos(angle),
+        y: 0.5 + radius * Math.sin(angle),
+      };
+    });
+  });
 
   const [isDraggingMagnet, setIsDraggingMagnet] = useState(false);
 
@@ -52,9 +61,12 @@ function App() {
     }
   ]);
 
-  const attributeRanges = calculateAttributeRanges(
-    particles,
-    magnets.map(magnet => magnet.attribute)
+  // only recompute when the set of attributes changes, not on every magnet move
+  const attributeKey = magnets.map(magnet => magnet.attribute).join(",");
+
+  const attributeRanges = useMemo(
+    () => calculateAttributeRanges(particles, attributeKey.split(",")),
+    [particles, attributeKey]
   );
 
   function handleMagnetMove(id, x, y) {
@@ -77,7 +89,7 @@ function App() {
     <div className="app">
       <header className="app-header">
         <h1>Dust and Magnet</h1>
-        <p>Multivariate data visualization</p>
+        <p>v1 (Yi et al.)</p>
       </header>
 
       <section className="visualization" ref={visualizationRef}>

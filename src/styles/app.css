@@ -63,14 +63,15 @@
 
   transform: translate(-50%, -50%);
 
-  min-width: 100px;
+  min-width: 80px;
   padding: 12px 16px;
 
-  border: 2px solid #2563eb;
+  border: 1.5px solid; /*#2563eb*/
   border-radius: 12px;
   background: white;
+  background-color: rgba(211, 211, 211, 0.5);
 
-  color: #1e293b;
+  /*color: #1e293b;*/
   font: inherit;
 
   box-shadow: 0 4px 12px rgb(15 23 42 / 12%);

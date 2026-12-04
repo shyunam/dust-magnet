@@ -76,9 +76,9 @@ export default function Magnet({
                 onPointerCancel={handlePointerCancel}
                 aria-label={`Drag magnet: ${magnet.label}`}
             >
-                <span className="magnet-symbol">✦</span>
+                <span className="magnet-symbol"></span>
                 <span className="magnet-label">{magnet.label}</span>
-                <span className="magnet-attribute">{magnet.attribute}</span>
+                {/*<span className="magnet-attribute">{magnet.attribute}</span>*/}
                 <input
                     type="range"
                     min="0"
@@ -91,6 +91,7 @@ export default function Magnet({
                         // prevent slider from starting a magnet drag
                         event.stopPropagation();
                     }}
+                    style={{accentColor:'#6A6A6A', width:'80px'}}
                 />
             </button>
         </>
