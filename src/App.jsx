@@ -1,19 +1,20 @@
 import { useMemo, useRef, useState } from "react";
 import DustCanvas from "./components/DustCanvas";
-import sampleData from "./data/sampleDataBase";
 import { generateDataset } from "./data/generateDataset";
 
 import "./styles/app.css";
 import Magnet from "./components/Magnet";
 import { calculateAttributeRanges } from "./simulation/dataUtils";
 
+const DEFAULT_PARTICLE_COUNT = 5000;
+
 function App() {
   const visualizationRef = useRef(null); 
 
   const [particles] = useState(() => {
-    // ?n=5000 loads a synthetic dataset of that size; otherwise use the sample data
-    const count = Number(new URLSearchParams(window.location.search).get("n")) || 0;
-    const data = count > 0 ? generateDataset(count) : sampleData;
+    // ?n=5000 overrides the synthetic dataset size
+    const count = Number(new URLSearchParams(window.location.search).get("n")) || DEFAULT_PARTICLE_COUNT;
+    const data = generateDataset(count);
 
     return data.map((particle, index) => {
       // start dust in a small disc around the center (golden-angle spiral, deterministic)
