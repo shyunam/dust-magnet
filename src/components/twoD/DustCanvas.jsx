@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react"
-import { calculateNetAttraction } from "../simulation/attraction";
+import { calculateNetAttraction } from "../../simulation/twoD/attraction";
 
 // Draw outlines and names only for small datasets (fillText per particle is expensive)
 const LABEL_LIMIT = 50;

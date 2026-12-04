@@ -1,0 +1,44 @@
+.temp {
+  padding: 24px;
+  background: #f8fafc;
+  color: #1e293b;
+  font-family: Arial, sans-serif;
+}
+
+.two-point-five-d-page {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f8fafc;
+  color: #1e293b;
+  font-family: Arial, sans-serif;
+}
+
+.app-header {
+  padding: 16px 24px;
+  border-bottom: 1px solid #e2e8f0;
+  background: white;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.app-header p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.scene-container {
+  height: 700px;
+  margin: 20px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+}
+
+.scene-container canvas {
+  display: block;
+}
